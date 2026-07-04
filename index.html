@@ -750,7 +750,7 @@
             </div>
             <div class="field">
               <label for="discount">折扣</label>
-              <input id="discount" name="discount" type="number" min="0" step="0.01" value="9" inputmode="decimal">
+              <input id="discount" name="discount" type="number" min="0" step="0.01" value="8.5" inputmode="decimal">
             </div>
           </div>
 
@@ -782,7 +782,7 @@
         <div class="recommend">
           <div>
             <h2 class="headline" id="recommendTitle">输入尺寸后自动比价</h2>
-            <p class="summary" id="recommendSummary">默认按 12000 抛比、9折计算，输入目的地地址后自动识别价格档。</p>
+            <p class="summary" id="recommendSummary">默认按 12000 抛比、8.5折计算，输入目的地地址后自动识别价格档。</p>
           </div>
           <div class="badge" id="recommendBadge">
             <span id="badgeText">待计算</span>
@@ -961,6 +961,11 @@
       discount: "sfCalculator.discount"
     };
 
+    const defaultPricingInputs = {
+      volumeRatio: "12000",
+      discount: "8.5"
+    };
+
     const destinationAddressRules = [
       { aliases: ["安庆"], destination: destinations[0] },
       { aliases: ["六安", "合肥", "宣城", "宿州", "池州", "淮北", "淮南", "滁州", "芜湖", "蚌埠", "铜陵", "阜阳", "亳州", "马鞍山", "黄山", "安徽"], excludes: ["安庆"], destination: destinations[1] },
@@ -1059,12 +1064,20 @@
       }
     }
 
-    function restoreRememberedInputs() {
+    function getSavedPricingInputs() {
       const savedVolumeRatio = getRememberedInput(rememberedInputKeys.volumeRatio);
       const savedDiscount = getRememberedInput(rememberedInputKeys.discount);
 
-      if (Number(savedVolumeRatio) > 0) els.volumeRatio.value = savedVolumeRatio;
-      if (Number(savedDiscount) > 0) els.discount.value = savedDiscount;
+      return {
+        volumeRatio: Number(savedVolumeRatio) > 0 ? savedVolumeRatio : defaultPricingInputs.volumeRatio,
+        discount: Number(savedDiscount) > 0 ? savedDiscount : defaultPricingInputs.discount
+      };
+    }
+
+    function restoreRememberedInputs() {
+      const savedInputs = getSavedPricingInputs();
+      els.volumeRatio.value = savedInputs.volumeRatio;
+      els.discount.value = savedInputs.discount;
     }
 
     function rememberPricingInputs() {
@@ -1192,7 +1205,7 @@
       const width = parsePositive(els.width);
       const height = parsePositive(els.height);
       const actual = parsePositive(els.actualWeight);
-      const volumeRatio = parsePositive(els.volumeRatio, 12000);
+      const volumeRatio = parsePositive(els.volumeRatio, Number(defaultPricingInputs.volumeRatio));
       const discount = getDiscountFactor();
 
       const volume = length * width * height;
@@ -1291,14 +1304,12 @@
     }
 
     function resetDefaults() {
+      els.destination.value = "";
       els.length.value = "";
       els.width.value = "";
       els.height.value = "";
       els.actualWeight.value = "";
-      els.volumeRatio.value = "12000";
-      els.discount.value = "9";
-      els.destination.value = "";
-      rememberPricingInputs();
+      restoreRememberedInputs();
       calculate();
     }
 
@@ -1314,7 +1325,7 @@
     els.resetBtn.addEventListener("click", resetDefaults);
     ["input", "change"].forEach(type => {
       els.form.addEventListener(type, event => {
-        if (event.target === els.volumeRatio || event.target === els.discount) {
+        if (type === "change" && (event.target === els.volumeRatio || event.target === els.discount)) {
           rememberPricingInputs();
         }
         if (event.target.matches("input, select")) calculate();
